@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#E8731A">
+<title>Trade Tracker</title>
+<link id="fav" rel="icon">
+<style>
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font-family:Inter,system-ui,Segoe UI,sans-serif;background:#F6F7F4;color:#14201B;font-size:15px}
+#app{max-width:480px;height:100%;margin:0 auto;display:flex;flex-direction:column;background:#F6F7F4}
+header{display:flex;align-items:center;gap:12px;padding:calc(14px + env(safe-area-inset-top)) 18px 12px;background:#E8731A;color:#fff}
+header b{font-size:20px}header small{display:block;font-size:12px;opacity:.95}
+#m{flex:1;overflow-y:auto;padding:16px 16px 24px;display:flex;flex-direction:column;gap:12px}
+h2{margin:0;font-size:20px}
+.c{background:#fff;border:1px solid #DDE3DE;border-radius:14px;padding:14px}
+.l{font-size:12px;color:#44514B;margin-bottom:2px}.v{font-size:20px;font-weight:700}
+.r{color:#B3261E}.g{color:#0E6B2F}.t{color:#A64B00}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.r2{display:flex;gap:8px}.r2>*{flex:1;min-width:0}
+.i{width:100%;height:46px;border:1px solid #C9D2CC;border-radius:10px;padding:0 12px;font-size:16px;background:#fff;color:#14201B;font-family:inherit}
+.btn{height:48px;border:0;border-radius:12px;background:#E8731A;color:#14201B;font-weight:700;font-size:16px;padding:0 16px;cursor:pointer;font-family:inherit}
+.btn.d{background:#14201B;color:#fff}
+.q{display:flex;align-items:center;justify-content:space-between}
+.q div{display:flex;align-items:center;gap:12px}
+.s{width:46px;height:46px;border-radius:10px;border:1px solid #A64B00;background:#fff;color:#A64B00;font-size:26px;cursor:pointer}
+.lk{border:0;background:none;font-weight:700;font-size:14px;color:#A64B00;cursor:pointer;padding:8px 4px;font-family:inherit}
+.lk.x{color:#B3261E}
+nav{display:flex;background:#fff;border-top:1px solid #DDE3DE}
+nav button{flex:1;height:60px;border:0;border-top:3px solid transparent;background:none;font-size:13px;color:#44514B;cursor:pointer;font-family:inherit}
+nav button.on{color:#A64B00;font-weight:700;border-top-color:#E8731A}
+footer{background:#fff;text-align:center;font-size:12px;font-weight:600;letter-spacing:.4px;color:#44514B;padding:6px 0 calc(6px + env(safe-area-inset-bottom))}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th,td{padding:7px 4px;text-align:left;border-bottom:1px solid #DDE3DE}
+.sm{font-size:13px;color:#44514B}.em{color:#44514B;text-align:center;padding:24px 0}
+.po{display:none}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #14201B;outline-offset:2px}
+@media print{header,nav,footer,.np{display:none!important}body{background:#fff}#m{overflow:visible;padding:0}.po{display:block}}
+</style>
+</head>
+<body>
+<div id="app">
+<header><span id="lg"></span><div><b>Trade Tracker</b><small>Sold − Bought − Brokerage</small></div></header>
+<main id="m"></main>
+<nav id="nv"></nav>
+<footer>Shree Swami Samarth</footer>
+</div>
+<script>
+const ICON='<svg viewBox="0 0 512 512" width="40" height="40" role="img" aria-label="Trade Tracker"><rect width="512" height="512" rx="112" fill="#E8731A"/><text x="256" y="300" font-size="210" font-weight="700" fill="#fff" text-anchor="middle" font-family="Noto Sans Devanagari,Mangal,system-ui,sans-serif">श्री</text><polyline points="130,390 220,350 285,376 382,316" fill="none" stroke="#fff" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+$lg=document.getElementById('lg');$lg.innerHTML=ICON;
+document.getElementById('fav').href='data:image/svg+xml,'+encodeURIComponent(ICON);
+const $=s=>document.querySelector(s);
+const E=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const R=n=>(n<0?'−':'')+'₹'+Math.abs(n).toLocaleString('en-IN');
+const N=t=>t.sold-t.bought-t.brk;
+const LT=t=>`${t.qty} lots=${t.qty}x${t.lot}=${t.qty*t.lot}`;
+const C=n=>n<0?'r':'g';
+const ML=k=>new Date(k+'-01T00:00').toLocaleString('en-IN',{month:'short',year:'numeric'});
+const DT=d=>d.split('-').reverse().join('/');
+const sum=(a,f)=>a.reduce((s,t)=>s+f(t),0);
+const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+let S={t:[],l:[30,60]};
+try{S=Object.assign(S,JSON.parse(localStorage.getItem('tt1')||'{}'))}catch(e){}
+const sv=()=>{try{localStorage.setItem('tt1',JSON.stringify(S))}catch(e){}};
+const blank=()=>({name:'',date:today(),sold:'',bought:'',brk:'',lot:S.l[0],qty:1});
+let ui={tab:'d',f:blank(),edit:null,del:null,mon:'',tm:'',rf:'',rt:'',rn:''};
+const mons=()=>[...new Set(S.t.map(t=>t.date.slice(0,7)))].sort().reverse();
+const sorted=a=>[...a].sort((x,y)=>y.date.localeCompare(x.date)||y.id-x.id);
+
+function dash(){
+  const ks=mons();if(!ks.includes(ui.mon))ui.mon=ks[0]||'';
+  const a=S.t.filter(t=>t.date.slice(0,7)==ui.mon),n=sum(a,N);
+  if(!ks.length)return '<div class="c em">No trades yet. Tap Add to enter your first trade.</div>';
+  return `<div class="row"><h2>Dashboard</h2><select class="i" style="width:140px" aria-label="Month" onchange="ui.mon=this.value;go()">${ks.map(k=>`<option value="${k}" ${k==ui.mon?'selected':''}>${ML(k)}</option>`).join('')}</select></div>
+  <div class="r2"><div class="c"><div class="l">Total amount</div><div class="v">${R(sum(a,t=>t.sold))}</div></div>
+  <div class="c"><div class="l">${n<0?'Loss':'Profit'}</div><div class="v ${C(n)}">${R(n)}</div></div></div>
+  <div class="c"><div class="l">Brokerage</div><div class="v t">${R(sum(a,t=>t.brk))}</div></div>
+  <b>Month-wise</b>`+ks.map(k=>{const b=S.t.filter(t=>t.date.slice(0,7)==k),m=sum(b,N);
+  return `<div class="c"><div class="row"><b>${ML(k)}</b><b class="${C(m)}">${R(m)}</b></div><div class="row sm" style="margin-top:6px"><span>Total ${R(sum(b,t=>t.sold))}</span><span>Brokerage ${R(sum(b,t=>t.brk))}</span></div></div>`}).join('');
+}
+function trades(){
+  const ks=mons(),a=sorted(S.t.filter(t=>!ui.tm||t.date.slice(0,7)==ui.tm));
+  return `<div class="row"><h2>Trades</h2><select class="i" style="width:150px" aria-label="Month" onchange="ui.tm=this.value;go()"><option value="">All months</option>${ks.map(k=>`<option value="${k}" ${k==ui.tm?'selected':''}>${ML(k)}</option>`).join('')}</select></div>`
+  +(a.length?a.map(t=>`<div class="c"><div class="row"><b>${E(t.name)}</b><b class="${C(N(t))}">${R(N(t))}</b></div>
+  <div class="row sm" style="margin-top:6px"><span>${DT(t.date)}</span><span>${LT(t)}</span></div>
+  <div class="row sm" style="margin-top:4px"><span>Sold ${R(t.sold)}</span><span>Bought ${R(t.bought)}</span><span>Brk ${R(t.brk)}</span></div>
+  <div class="row" style="margin-top:6px"><button class="lk" onclick="ed(${t.id})">Edit</button><button class="lk x" onclick="del(${t.id})">${ui.del==t.id?'Tap again to delete':'Delete'}</button></div></div>`).join('')
+  +`<div class="c row"><b>Total (${a.length} trades)</b><b class="${C(sum(a,N))}" style="font-size:18px">${R(sum(a,N))}</b></div>`
+  :'<div class="c em">No trades found.</div>');
+}
+function add(){
+  const f=ui.f;
+  return `<h2>${ui.edit?'Edit trade':'Add trade'}</h2>
+  <input class="i" placeholder="Name" aria-label="Name" value="${E(f.name)}" oninput="ui.f.name=this.value">
+  <input class="i" type="date" aria-label="Date" value="${f.date}" oninput="ui.f.date=this.value">
+  <div class="r2"><input class="i" type="number" inputmode="decimal" placeholder="Sold" aria-label="Sold trade" value="${f.sold}" oninput="ui.f.sold=this.value;pv()"><input class="i" type="number" inputmode="decimal" placeholder="Bought" aria-label="Bought trade" value="${f.bought}" oninput="ui.f.bought=this.value;pv()"></div>
+  <input class="i" type="number" inputmode="decimal" placeholder="Brokerage" aria-label="Brokerage" value="${f.brk}" oninput="ui.f.brk=this.value;pv()">
+  <div><div class="l">Lot size</div><select class="i" aria-label="Lot size" onchange="ui.f.lot=+this.value;pv()">${S.l.map(x=>`<option ${x==f.lot?'selected':''}>${x}</option>`).join('')}</select></div>
+  <div class="q"><span>Qty (lots)</span><div><button class="s" aria-label="Decrease lots" onclick="q(-1)">−</button><b id="qn" style="font-size:20px;min-width:28px;text-align:center">${f.qty}</b><button class="s" aria-label="Increase lots" onclick="q(1)">+</button></div></div>
+  <div class="c" id="pv" style="background:#FDF0E4"></div>
+  <div id="er" class="r" role="alert"></div>
+  <button class="btn" onclick="save()">${ui.edit?'Update trade':'Save trade'}</button>`;
+}
+function pv(){
+  const f=ui.f,so=+f.sold||0,bo=+f.bought||0,br=+f.brk||0,n=so-bo-br;
+  $('#pv').innerHTML=`<div class="l">Lots</div><b>${LT({qty:f.qty,lot:f.lot})}</b><div class="l" style="margin-top:8px">Net amount</div><b>${so} − ${bo} − ${br} = <span class="${C(n)}">${R(n)}</span></b>`;
+}
+function q(d){ui.f.qty=Math.max(1,ui.f.qty+d);$('#qn').textContent=ui.f.qty;pv()}
+function save(){
+  const f=ui.f;
+  if(!f.name.trim()||f.sold===''||f.bought===''){$('#er').textContent='Enter a name, sold amount and bought amount.';return}
+  const r={id:ui.edit||Date.now(),name:f.name.trim(),date:f.date||today(),sold:+f.sold,bought:+f.bought,brk:+f.brk||0,lot:+f.lot,qty:+f.qty};
+  if(ui.edit)S.t=S.t.map(t=>t.id==ui.edit?r:t);else S.t.push(r);
+  sv();ui.edit=null;ui.f=blank();ui.tab='t';go();
+}
+function ed(id){const t=S.t.find(x=>x.id==id);ui.edit=id;ui.f={...t,sold:t.sold,bought:t.bought,brk:t.brk};ui.tab='a';go()}
+function del(id){if(ui.del==id){S.t=S.t.filter(t=>t.id!=id);ui.del=null;sv()}else ui.del=id;go()}
+function lots(){
+  return `<h2>Lot sizes</h2><div class="sm">These sizes appear in the dropdown on the Add screen.</div>`
+  +S.l.map((x,i)=>`<div class="c row"><b>${x}</b>${i==0?'<span class="t">Default</span>':''}${S.l.length>1?`<button class="lk x" onclick="rl(${x})">Remove</button>`:''}</div>`).join('')
+  +`<input class="i" id="nl" type="number" inputmode="numeric" placeholder="New lot size" aria-label="New lot size"><button class="btn" onclick="al()">+ Add lot size</button>`;
+}
+function al(){const v=+$('#nl').value;if(v>0&&!S.l.includes(v)){S.l.push(v);S.l.sort((a,b)=>a-b);sv()}go()}
+function rl(x){S.l=S.l.filter(y=>y!=x);sv();go()}
+function rows(){return S.t.filter(t=>(!ui.rf||t.date>=ui.rf)&&(!ui.rt||t.date<=ui.rt)&&(!ui.rn||t.name==ui.rn)).sort((a,b)=>a.date.localeCompare(b.date)||a.id-b.id)}
+function report(){
+  const a=rows(),names=[...new Set(S.t.map(t=>t.name))].sort();
+  return `<h2 class="np">Report</h2><h2 class="po">Trade Report ${ui.rf?DT(ui.rf):''} ${ui.rt?'to '+DT(ui.rt):''}</h2>
+  <div class="r2 np"><input class="i" type="date" aria-label="From date" value="${ui.rf}" onchange="ui.rf=this.value;go()"><input class="i" type="date" aria-label="To date" value="${ui.rt}" onchange="ui.rt=this.value;go()"></div>
+  <select class="i np" aria-label="Name" onchange="ui.rn=this.value;go()"><option value="">All names</option>${names.map(n=>`<option ${n==ui.rn?'selected':''}>${E(n)}</option>`).join('')}</select>
+  <div class="r2 np"><button class="btn" onclick="csv()">Download CSV</button><button class="btn d" onclick="pdf()">Download PDF</button></div>
+  <div class="c" style="overflow-x:auto"><table><tr><th>Date</th><th>Name</th><th>Sold</th><th>Bought</th><th>Lots</th><th>Brk</th><th>Net</th></tr>
+  ${a.map(t=>`<tr><td>${DT(t.date)}</td><td>${E(t.name)}</td><td>${t.sold}</td><td>${t.bought}</td><td>${LT(t)}</td><td>${t.brk}</td><td class="${C(N(t))}">${N(t)}</td></tr>`).join('')}
+  <tr><th>Total</th><th></th><th>${sum(a,t=>t.sold)}</th><th>${sum(a,t=>t.bought)}</th><th></th><th>${sum(a,t=>t.brk)}</th><th class="${C(sum(a,N))}">${sum(a,N)}</th></tr></table></div>`;
+}
+function pdf(){window.Android?Android.printPage():window.print()}
+function csv(){
+  const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
+  const L=[['Date','Name','Sold','Bought','Lots','Brokerage','Net'].join(',')];
+  rows().forEach(t=>L.push([t.date,q(t.name),t.sold,t.bought,q(LT(t)),t.brk,N(t)].join(',')));
+  if(window.Android){Android.saveCsv('trade-report-'+today()+'.csv','\ufeff'+L.join('\n'));return}
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['\ufeff'+L.join('\n')],{type:'text/csv'}));
+  a.download='trade-report-'+today()+'.csv';document.body.appendChild(a);a.click();a.remove();
+}
+const V={d:dash,t:trades,a:add,l:lots,r:report};
+const TABS=[['d','Dashboard'],['t','Trades'],['a','Add'],['l','Lots'],['r','Report']];
+function go(){
+  $('#m').innerHTML=V[ui.tab]();
+  $('#nv').innerHTML=TABS.map(([k,n])=>`<button class="${k==ui.tab?'on':''}" onclick="tab('${k}')">${n}</button>`).join('');
+  if(ui.tab=='a')pv();
+}
+function tab(k){if(k=='a'&&ui.edit){ui.edit=null;ui.f=blank()}ui.del=null;ui.tab=k;go()}
+go();
+</script>
+</body>
+</html>
