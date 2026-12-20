@@ -42,7 +42,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 </head>
 <body>
 <div id="app">
-<header><span id="lg"></span><div><b>Trade Tracker</b><small>Sold − Bought − Brokerage</small></div></header>
+<header><span id="lg"></span><div><b>Trade Tracker</b><small>Manual trade entry</small></div></header>
 <main id="m"></main>
 <nav id="nv"></nav>
 <footer>Shree Swami Samarth</footer>
@@ -54,7 +54,7 @@ document.getElementById('fav').href='data:image/svg+xml,'+encodeURIComponent(ICO
 const $=s=>document.querySelector(s);
 const E=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const R=n=>(n<0?'−':'')+'₹'+Math.abs(n).toLocaleString('en-IN');
-const N=t=>t.sold-t.bought-t.brk;
+const N=t=>t.profit||0;
 const LT=t=>`${t.qty} lots=${t.qty}x${t.lot}=${t.qty*t.lot}`;
 const C=n=>n<0?'r':'g';
 const ML=k=>new Date(k+'-01T00:00').toLocaleString('en-IN',{month:'short',year:'numeric'});
@@ -64,7 +64,7 @@ const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4)
 let S={t:[],l:[30,60]};
 try{S=Object.assign(S,JSON.parse(localStorage.getItem('tt1')||'{}'))}catch(e){}
 const sv=()=>{try{localStorage.setItem('tt1',JSON.stringify(S))}catch(e){}};
-const blank=()=>({name:'',date:today(),sold:'',bought:'',brk:'',lot:S.l[0],qty:1});
+const blank=()=>({name:'',date:today(),sold:'',bought:'',brk:'',profit:'',lot:S.l[0],qty:1});
 let ui={tab:'d',f:blank(),edit:null,del:null,mon:'',tm:'',rf:'',rt:'',rn:''};
 const mons=()=>[...new Set(S.t.map(t=>t.date.slice(0,7)))].sort().reverse();
 const sorted=a=>[...a].sort((x,y)=>y.date.localeCompare(x.date)||y.id-x.id);
@@ -97,6 +97,7 @@ function add(){
   <input class="i" type="date" aria-label="Date" value="${f.date}" oninput="ui.f.date=this.value">
   <div class="r2"><input class="i" type="number" inputmode="decimal" placeholder="Sold" aria-label="Sold trade" value="${f.sold}" oninput="ui.f.sold=this.value;pv()"><input class="i" type="number" inputmode="decimal" placeholder="Bought" aria-label="Bought trade" value="${f.bought}" oninput="ui.f.bought=this.value;pv()"></div>
   <input class="i" type="number" inputmode="decimal" placeholder="Brokerage" aria-label="Brokerage" value="${f.brk}" oninput="ui.f.brk=this.value;pv()">
+  <input class="i" type="number" inputmode="decimal" placeholder="Profit amount (use − for loss)" aria-label="Profit amount" value="${f.profit}" oninput="ui.f.profit=this.value;pv()">
   <div><div class="l">Lot size</div><select class="i" aria-label="Lot size" onchange="ui.f.lot=+this.value;pv()">${S.l.map(x=>`<option ${x==f.lot?'selected':''}>${x}</option>`).join('')}</select></div>
   <div class="q"><span>Qty (lots)</span><div><button class="s" aria-label="Decrease lots" onclick="q(-1)">−</button><b id="qn" style="font-size:20px;min-width:28px;text-align:center">${f.qty}</b><button class="s" aria-label="Increase lots" onclick="q(1)">+</button></div></div>
   <div class="c" id="pv" style="background:#FDF0E4"></div>
@@ -104,14 +105,14 @@ function add(){
   <button class="btn" onclick="save()">${ui.edit?'Update trade':'Save trade'}</button>`;
 }
 function pv(){
-  const f=ui.f,so=+f.sold||0,bo=+f.bought||0,br=+f.brk||0,n=so-bo-br;
-  $('#pv').innerHTML=`<div class="l">Lots</div><b>${LT({qty:f.qty,lot:f.lot})}</b><div class="l" style="margin-top:8px">Net amount</div><b>${so} − ${bo} − ${br} = <span class="${C(n)}">${R(n)}</span></b>`;
+  const f=ui.f,p=+f.profit||0;
+  $('#pv').innerHTML=`<div class="l">Lots</div><b>${LT({qty:f.qty,lot:f.lot})}</b><div class="l" style="margin-top:8px">Profit amount</div><b class="${C(p)}">${R(p)}</b>`;
 }
 function q(d){ui.f.qty=Math.max(1,ui.f.qty+d);$('#qn').textContent=ui.f.qty;pv()}
 function save(){
   const f=ui.f;
-  if(!f.name.trim()||f.sold===''||f.bought===''){$('#er').textContent='Enter a name, sold amount and bought amount.';return}
-  const r={id:ui.edit||Date.now(),name:f.name.trim(),date:f.date||today(),sold:+f.sold,bought:+f.bought,brk:+f.brk||0,lot:+f.lot,qty:+f.qty};
+  if(!f.name.trim()||f.sold===''||f.bought===''||f.profit===''){$('#er').textContent='Enter name, sold, bought and profit amount.';return}
+  const r={id:ui.edit||Date.now(),name:f.name.trim(),date:f.date||today(),sold:+f.sold,bought:+f.bought,brk:+f.brk||0,profit:+f.profit||0,lot:+f.lot,qty:+f.qty};
   if(ui.edit)S.t=S.t.map(t=>t.id==ui.edit?r:t);else S.t.push(r);
   sv();ui.edit=null;ui.f=blank();ui.tab='t';go();
 }
@@ -131,14 +132,14 @@ function report(){
   <div class="r2 np"><input class="i" type="date" aria-label="From date" value="${ui.rf}" onchange="ui.rf=this.value;go()"><input class="i" type="date" aria-label="To date" value="${ui.rt}" onchange="ui.rt=this.value;go()"></div>
   <select class="i np" aria-label="Name" onchange="ui.rn=this.value;go()"><option value="">All names</option>${names.map(n=>`<option ${n==ui.rn?'selected':''}>${E(n)}</option>`).join('')}</select>
   <div class="r2 np"><button class="btn" onclick="csv()">Download CSV</button><button class="btn d" onclick="pdf()">Download PDF</button></div>
-  <div class="c" style="overflow-x:auto"><table><tr><th>Date</th><th>Name</th><th>Sold</th><th>Bought</th><th>Lots</th><th>Brk</th><th>Net</th></tr>
+  <div class="c" style="overflow-x:auto"><table><tr><th>Date</th><th>Name</th><th>Sold</th><th>Bought</th><th>Lots</th><th>Brk</th><th>Profit</th></tr>
   ${a.map(t=>`<tr><td>${DT(t.date)}</td><td>${E(t.name)}</td><td>${t.sold}</td><td>${t.bought}</td><td>${LT(t)}</td><td>${t.brk}</td><td class="${C(N(t))}">${N(t)}</td></tr>`).join('')}
   <tr><th>Total</th><th></th><th>${sum(a,t=>t.sold)}</th><th>${sum(a,t=>t.bought)}</th><th></th><th>${sum(a,t=>t.brk)}</th><th class="${C(sum(a,N))}">${sum(a,N)}</th></tr></table></div>`;
 }
 function pdf(){window.Android?Android.printPage():window.print()}
 function csv(){
   const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
-  const L=[['Date','Name','Sold','Bought','Lots','Brokerage','Net'].join(',')];
+  const L=[['Date','Name','Sold','Bought','Lots','Brokerage','Profit'].join(',')];
   rows().forEach(t=>L.push([t.date,q(t.name),t.sold,t.bought,q(LT(t)),t.brk,N(t)].join(',')));
   if(window.Android){Android.saveCsv('trade-report-'+today()+'.csv','\ufeff'+L.join('\n'));return}
   const a=document.createElement('a');
