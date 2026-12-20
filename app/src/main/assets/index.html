@@ -57,6 +57,7 @@ const $=s=>document.querySelector(s);
 const E=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const rd=x=>S.w?Math.round(x):Math.round((x+Number.EPSILON)*100)/100;
 const fm=x=>{const v=rd(x);return Number.isInteger(v)?v:v.toFixed(2)};
+const PT=x=>{const v=rd(x);return (v<0?'−':'')+Math.abs(v).toLocaleString('en-IN',{maximumFractionDigits:2})};
 const R=n=>{const v=Math.abs(rd(n));return (rd(n)<0?'−':'')+'₹'+v.toLocaleString('en-IN',{minimumFractionDigits:Number.isInteger(v)?0:2,maximumFractionDigits:2})};
 const P=t=>rd(t.profit||0);
 const TA=t=>rd(t.sold-t.bought);
@@ -80,17 +81,17 @@ function dash(){
   if(!ks.length)return '<div class="c em">No trades yet. Tap Add to enter your first trade.</div>';
   const a=S.t.filter(t=>t.date.slice(0,7)==ui.mon),T=x=>sum(x,TA),Pf=x=>sum(x,P),B=x=>sum(x,t=>t.brk),A=x=>sum(x,N);
   return `<div class="row"><h2>Dashboard</h2><select class="i" style="width:140px" aria-label="Month" onchange="ui.mon=this.value;go()">${ks.map(k=>`<option value="${k}" ${k==ui.mon?'selected':''}>${ML(k)}</option>`).join('')}</select></div>
-  <div class="r2"><div class="c"><div class="l">Total amount (Sold − Bought)</div><div class="v ${C(T(a))}">${R(T(a))}</div></div><div class="c"><div class="l">Profit amount</div><div class="v ${C(Pf(a))}">${R(Pf(a))}</div></div></div>
+  <div class="r2"><div class="c"><div class="l">Total point</div><div class="v ${C(T(a))}">${PT(T(a))}</div></div><div class="c"><div class="l">Profit amount</div><div class="v ${C(Pf(a))}">${R(Pf(a))}</div></div></div>
   <div class="r2"><div class="c"><div class="l">Brokerage</div><div class="v t">${R(B(a))}</div></div><div class="c"><div class="l">Amount (Profit − Brokerage)</div><div class="v ${C(A(a))}">${R(A(a))}</div></div></div>
   <b>Month-wise</b>`+ks.map(k=>{const b=S.t.filter(t=>t.date.slice(0,7)==k);
-  return `<div class="c"><div class="row"><b>${ML(k)}</b><b class="${C(A(b))}">${R(A(b))}</b></div><div class="row sm" style="margin-top:6px"><span>Total ${R(T(b))}</span><span>Profit ${R(Pf(b))}</span><span>Brk ${R(B(b))}</span></div></div>`}).join('');
+  return `<div class="c"><div class="row"><b>${ML(k)}</b><b class="${C(A(b))}">${R(A(b))}</b></div><div class="row sm" style="margin-top:6px"><span>Point ${PT(T(b))}</span><span>Profit ${R(Pf(b))}</span><span>Brk ${R(B(b))}</span></div></div>`}).join('');
 }
 function trades(){
   const ks=mons(),a=sorted(S.t.filter(t=>!ui.tm||t.date.slice(0,7)==ui.tm));
   return `<div class="row"><h2>Trades</h2><select class="i" style="width:150px" aria-label="Month" onchange="ui.tm=this.value;go()"><option value="">All months</option>${ks.map(k=>`<option value="${k}" ${k==ui.tm?'selected':''}>${ML(k)}</option>`).join('')}</select></div>`
   +(a.length?a.map(t=>`<div class="c"><div class="row"><b>${E(t.name)}</b><b class="${C(N(t))}">${R(N(t))}</b></div>
   <div class="row sm" style="margin-top:6px"><span>${DT(t.date)}</span><span>${LT(t)}</span></div>
-  <div class="row sm" style="margin-top:4px"><span>Sold ${R(t.sold)}</span><span>Bought ${R(t.bought)}</span><b class="${C(TA(t))}">Total ${R(TA(t))}</b></div>
+  <div class="row sm" style="margin-top:4px"><span>Sold ${R(t.sold)}</span><span>Bought ${R(t.bought)}</span><b class="${C(TA(t))}">Point ${PT(TA(t))}</b></div>
   <div class="row sm" style="margin-top:4px"><span>Profit ${R(P(t))}</span><span>Brk ${R(t.brk)}</span><b class="${C(N(t))}">Amount ${R(N(t))}</b></div>
   <div class="row" style="margin-top:6px"><button class="lk" onclick="ed(${t.id})">Edit</button><button class="lk x" onclick="del(${t.id})">${ui.del==t.id?'Tap again to delete':'Delete'}</button></div></div>`).join('')
   +`<div class="c row"><b>Total (${a.length} trades)</b><b class="${C(sum(a,N))}" style="font-size:18px">${R(sum(a,N))}</b></div>`
@@ -112,7 +113,7 @@ function add(){
 }
 function pv(){
   const f=ui.f,so=+f.sold||0,bo=+f.bought||0,pr=+f.profit||0,br=+f.brk||0,ta=so-bo,am=pr-br;
-  $('#pv').innerHTML=`<div class="l">Lots</div><b>${LT({qty:f.qty,lot:f.lot})}</b><div class="l" style="margin-top:8px">Total amount (Sold − Bought)</div><b>${so} − ${bo} = <span class="${C(ta)}">${R(ta)}</span></b><div class="l" style="margin-top:8px">Amount (Profit − Brokerage)</div><b>${pr} − ${br} = <span class="${C(am)}">${R(am)}</span></b>`;
+  $('#pv').innerHTML=`<div class="l">Lots</div><b>${LT({qty:f.qty,lot:f.lot})}</b><div class="l" style="margin-top:8px">Total point (Sold − Bought)</div><b>${so} − ${bo} = <span class="${C(ta)}">${PT(ta)}</span></b><div class="l" style="margin-top:8px">Amount (Profit − Brokerage)</div><b>${pr} − ${br} = <span class="${C(am)}">${R(am)}</span></b>`;
 }
 function q(d){ui.f.qty=Math.max(1,ui.f.qty+d);$('#qn').textContent=ui.f.qty;pv()}
 function save(){
@@ -138,7 +139,8 @@ function report(){
   <div class="r2 np"><input class="i" type="date" aria-label="From date" value="${ui.rf}" onchange="ui.rf=this.value;go()"><input class="i" type="date" aria-label="To date" value="${ui.rt}" onchange="ui.rt=this.value;go()"></div>
   <select class="i np" aria-label="Name" onchange="ui.rn=this.value;go()"><option value="">All names</option>${names.map(n=>`<option ${n==ui.rn?'selected':''}>${E(n)}</option>`).join('')}</select>
   <div class="r2 np"><button class="btn" onclick="csv()">Download CSV</button><button class="btn d" onclick="pdf()">Download PDF</button></div>
-  <div class="c" style="overflow-x:auto"><table><tr><th>Date</th><th>Name</th><th>Sold</th><th>Bought</th><th>Total</th><th>Lots</th><th>Profit</th><th>Brk</th><th>Amount</th></tr>
+  <div class="c"><div class="row"><div><div class="l">Total point</div><b class="${C(sum(a,TA))}" style="font-size:18px">${PT(sum(a,TA))}</b></div><div><div class="l">Profit</div><b class="${C(sum(a,P))}">${R(sum(a,P))}</b></div><div><div class="l">Brokerage</div><b class="t">${R(sum(a,t=>t.brk))}</b></div><div><div class="l">Amount</div><b class="${C(sum(a,N))}">${R(sum(a,N))}</b></div></div></div>
+  <div class="c" style="overflow-x:auto"><table><tr><th>Date</th><th>Name</th><th>Sold</th><th>Bought</th><th>Point</th><th>Lots</th><th>Profit</th><th>Brk</th><th>Amount</th></tr>
   ${a.map(t=>`<tr><td>${DT(t.date)}</td><td>${E(t.name)}</td><td>${fm(t.sold)}</td><td>${fm(t.bought)}</td><td class="${C(TA(t))}">${fm(TA(t))}</td><td>${LT(t)}</td><td>${fm(P(t))}</td><td>${fm(t.brk)}</td><td class="${C(N(t))}">${fm(N(t))}</td></tr>`).join('')}
   <tr><th>Total</th><th></th><th>${fm(sum(a,t=>t.sold))}</th><th>${fm(sum(a,t=>t.bought))}</th><th>${fm(sum(a,TA))}</th><th></th><th>${fm(sum(a,P))}</th><th>${fm(sum(a,t=>t.brk))}</th><th class="${C(sum(a,N))}">${fm(sum(a,N))}</th></tr></table></div>`;
 }
@@ -185,7 +187,7 @@ function dl(n,m,t){
 function pdf(){window.Android?Android.printPage():window.print()}
 function csv(list){
   const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
-  const L=[['Date','Name','Sold','Bought','Total Amount','Lots','Profit Amount','Brokerage','Amount'].join(',')];
+  const L=[['Date','Name','Sold','Bought','Total Point','Lots','Profit Amount','Brokerage','Amount'].join(',')];
   (list||rows()).forEach(t=>L.push([t.date,q(t.name),fm(t.sold),fm(t.bought),fm(TA(t)),q(LT(t)),fm(P(t)),fm(t.brk),fm(N(t))].join(',')));
   dl('trade-report-'+today()+'.csv','text/csv','\ufeff'+L.join('\n'));
 }
