@@ -12,3 +12,5 @@ NO ANDROID STUDIO? BUILD ONLINE (free, GitHub)
 2. Upload ALL files of this folder (including the hidden .github folder) to it.
 3. Open the Actions tab > Build APK > wait for the green tick (about 5 minutes).
 4. Open that run > Artifacts > download TradeTracker-APK, unzip it to get app-debug.apk.
+
+SETTINGS (gear button, top right): Export backup / Import backup (.json), export all trades (CSV), clear all trades.
