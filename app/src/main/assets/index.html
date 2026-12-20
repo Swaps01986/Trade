@@ -55,15 +55,17 @@ $lg=document.getElementById('lg');$lg.innerHTML=ICON;
 document.getElementById('fav').href='data:image/svg+xml,'+encodeURIComponent(ICON);
 const $=s=>document.querySelector(s);
 const E=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const R=n=>(n<0?'−':'')+'₹'+Math.abs(n).toLocaleString('en-IN');
-const P=t=>t.profit||0;
-const TA=t=>t.sold-t.bought;
-const N=t=>P(t)-t.brk;
+const rd=x=>S.w?Math.round(x):Math.round((x+Number.EPSILON)*100)/100;
+const fm=x=>{const v=rd(x);return Number.isInteger(v)?v:v.toFixed(2)};
+const R=n=>{const v=Math.abs(rd(n));return (rd(n)<0?'−':'')+'₹'+v.toLocaleString('en-IN',{minimumFractionDigits:Number.isInteger(v)?0:2,maximumFractionDigits:2})};
+const P=t=>rd(t.profit||0);
+const TA=t=>rd(t.sold-t.bought);
+const N=t=>rd((t.profit||0)-t.brk);
 const LT=t=>`${t.qty} lots=${t.qty}x${t.lot}=${t.qty*t.lot}`;
 const C=n=>n<0?'r':'g';
 const ML=k=>new Date(k+'-01T00:00').toLocaleString('en-IN',{month:'short',year:'numeric'});
 const DT=d=>d.split('-').reverse().join('/');
-const sum=(a,f)=>a.reduce((s,t)=>s+f(t),0);
+const sum=(a,f)=>rd(a.reduce((s,t)=>s+f(t),0));
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 let S={t:[],l:[30,60]};
 try{S=Object.assign(S,JSON.parse(localStorage.getItem('tt1')||'{}'))}catch(e){}
@@ -137,8 +139,8 @@ function report(){
   <select class="i np" aria-label="Name" onchange="ui.rn=this.value;go()"><option value="">All names</option>${names.map(n=>`<option ${n==ui.rn?'selected':''}>${E(n)}</option>`).join('')}</select>
   <div class="r2 np"><button class="btn" onclick="csv()">Download CSV</button><button class="btn d" onclick="pdf()">Download PDF</button></div>
   <div class="c" style="overflow-x:auto"><table><tr><th>Date</th><th>Name</th><th>Sold</th><th>Bought</th><th>Total</th><th>Lots</th><th>Profit</th><th>Brk</th><th>Amount</th></tr>
-  ${a.map(t=>`<tr><td>${DT(t.date)}</td><td>${E(t.name)}</td><td>${t.sold}</td><td>${t.bought}</td><td class="${C(TA(t))}">${TA(t)}</td><td>${LT(t)}</td><td>${P(t)}</td><td>${t.brk}</td><td class="${C(N(t))}">${N(t)}</td></tr>`).join('')}
-  <tr><th>Total</th><th></th><th>${sum(a,t=>t.sold)}</th><th>${sum(a,t=>t.bought)}</th><th>${sum(a,TA)}</th><th></th><th>${sum(a,P)}</th><th>${sum(a,t=>t.brk)}</th><th class="${C(sum(a,N))}">${sum(a,N)}</th></tr></table></div>`;
+  ${a.map(t=>`<tr><td>${DT(t.date)}</td><td>${E(t.name)}</td><td>${fm(t.sold)}</td><td>${fm(t.bought)}</td><td class="${C(TA(t))}">${fm(TA(t))}</td><td>${LT(t)}</td><td>${fm(P(t))}</td><td>${fm(t.brk)}</td><td class="${C(N(t))}">${fm(N(t))}</td></tr>`).join('')}
+  <tr><th>Total</th><th></th><th>${fm(sum(a,t=>t.sold))}</th><th>${fm(sum(a,t=>t.bought))}</th><th>${fm(sum(a,TA))}</th><th></th><th>${fm(sum(a,P))}</th><th>${fm(sum(a,t=>t.brk))}</th><th class="${C(sum(a,N))}">${fm(sum(a,N))}</th></tr></table></div>`;
 }
 function sett(){
   return `<h2>Settings</h2>
@@ -148,6 +150,7 @@ function sett(){
   <div class="sm" role="status" style="margin-top:8px">${E(ui.msg||'')}</div>
   <div class="sm" style="margin-top:6px">Import replaces the trades and lot sizes now in the app.</div></div>
   <div class="c"><b>Export all trades</b><div class="sm" style="margin:4px 0 10px">Every trade in one CSV file for Excel.</div><button class="btn" style="width:100%" onclick="csv([...S.t].sort((a,b)=>a.date.localeCompare(b.date)))">Export all trades (CSV)</button></div>
+  <div class="c"><b>Amount display</b><div class="sm" style="margin:4px 0 10px">Choose how amounts are shown in the app, report and CSV.</div><select class="i" aria-label="Amount display" onchange="S.w=this.value==='1';sv();go()"><option value="0" ${S.w?'':'selected'}>Exact (up to 2 decimals)</option><option value="1" ${S.w?'selected':''}>Round to whole rupees</option></select></div>
   <div class="c"><b>App data</b><div class="row sm" style="margin-top:6px"><span>Trades saved</span><b>${S.t.length}</b></div><div class="row sm" style="margin-top:4px"><span>Lot sizes</span><b>${S.l.join(', ')}</b></div><div class="row sm" style="margin-top:4px"><span>Version</span><b>1.0</b></div></div>
   <div class="c"><b>Clear all trades</b><div class="sm" style="margin:4px 0 10px">Export a backup first. This cannot be undone.</div><button class="btn x" style="width:100%" onclick="clr()">${ui.clr?'Tap again to delete all trades':'Clear all trades'}</button></div>`;
 }
@@ -183,7 +186,7 @@ function pdf(){window.Android?Android.printPage():window.print()}
 function csv(list){
   const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
   const L=[['Date','Name','Sold','Bought','Total Amount','Lots','Profit Amount','Brokerage','Amount'].join(',')];
-  (list||rows()).forEach(t=>L.push([t.date,q(t.name),t.sold,t.bought,TA(t),q(LT(t)),P(t),t.brk,N(t)].join(',')));
+  (list||rows()).forEach(t=>L.push([t.date,q(t.name),fm(t.sold),fm(t.bought),fm(TA(t)),q(LT(t)),fm(P(t)),fm(t.brk),fm(N(t))].join(',')));
   dl('trade-report-'+today()+'.csv','text/csv','\ufeff'+L.join('\n'));
 }
 const V={d:dash,t:trades,a:add,l:lots,r:report,s:sett};
