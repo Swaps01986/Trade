@@ -59,9 +59,10 @@ const rd=x=>S.w?Math.round(x):Math.round((x+Number.EPSILON)*100)/100;
 const fm=x=>{const v=rd(x);return Number.isInteger(v)?v:v.toFixed(2)};
 const PT=x=>{const v=rd(x);return (v<0?'−':'')+Math.abs(v).toLocaleString('en-IN',{maximumFractionDigits:2})};
 const R=n=>{const v=Math.abs(rd(n));return (rd(n)<0?'−':'')+'₹'+v.toLocaleString('en-IN',{minimumFractionDigits:Number.isInteger(v)?0:2,maximumFractionDigits:2})};
-const P=t=>rd(t.profit||0);
+const PR=t=>(t.sold-t.bought)*t.qty*t.lot;
+const P=t=>rd(PR(t));
 const TA=t=>rd(t.sold-t.bought);
-const N=t=>rd((t.profit||0)-t.brk);
+const N=t=>rd(PR(t)-t.brk);
 const LT=t=>`${t.qty} lots=${t.qty}x${t.lot}=${t.qty*t.lot}`;
 const C=n=>n<0?'r':'g';
 const ML=k=>new Date(k+'-01T00:00').toLocaleString('en-IN',{month:'short',year:'numeric'});
@@ -71,7 +72,7 @@ const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4)
 let S={t:[],l:[30,60]};
 try{S=Object.assign(S,JSON.parse(localStorage.getItem('tt1')||'{}'))}catch(e){}
 const sv=()=>{try{localStorage.setItem('tt1',JSON.stringify(S))}catch(e){}};
-const blank=()=>({name:'',date:today(),sold:'',bought:'',brk:'',profit:'',lot:S.l[0],qty:1});
+const blank=()=>({name:'',date:today(),sold:'',bought:'',brk:'',lot:S.l[0],qty:1});
 let ui={tab:'d',f:blank(),edit:null,del:null,mon:'',tm:'',rf:'',rt:'',rn:''};
 const mons=()=>[...new Set(S.t.map(t=>t.date.slice(0,7)))].sort().reverse();
 const sorted=a=>[...a].sort((x,y)=>y.date.localeCompare(x.date)||y.id-x.id);
@@ -80,10 +81,12 @@ function dash(){
   const ks=mons();if(!ks.includes(ui.mon))ui.mon=ks[0]||'';
   if(!ks.length)return '<div class="c em">No trades yet. Tap Add to enter your first trade.</div>';
   const a=S.t.filter(t=>t.date.slice(0,7)==ui.mon),T=x=>sum(x,TA),Pf=x=>sum(x,P),B=x=>sum(x,t=>t.brk),A=x=>sum(x,N);
+  const days=[...new Set(a.map(t=>t.date))].sort().reverse();
   return `<div class="row"><h2>Dashboard</h2><select class="i" style="width:140px" aria-label="Month" onchange="ui.mon=this.value;go()">${ks.map(k=>`<option value="${k}" ${k==ui.mon?'selected':''}>${ML(k)}</option>`).join('')}</select></div>
   <div class="r2"><div class="c"><div class="l">Total point</div><div class="v ${C(T(a))}">${PT(T(a))}</div></div><div class="c"><div class="l">Profit amount</div><div class="v ${C(Pf(a))}">${R(Pf(a))}</div></div></div>
   <div class="r2"><div class="c"><div class="l">Brokerage</div><div class="v t">${R(B(a))}</div></div><div class="c"><div class="l">Amount (Profit − Brokerage)</div><div class="v ${C(A(a))}">${R(A(a))}</div></div></div>
-  <b>Month-wise</b>`+ks.map(k=>{const b=S.t.filter(t=>t.date.slice(0,7)==k);
+  <b>Day-wise · ${ML(ui.mon)}</b>`+days.map(d=>{const b=a.filter(t=>t.date==d);
+  return `<div class="c"><div class="row"><b>${DT(d)}</b><b class="${C(A(b))}">${R(A(b))}</b></div><div class="row sm" style="margin-top:6px"><span>Point ${PT(T(b))}</span><span>Profit ${R(Pf(b))}</span><span>Brk ${R(B(b))}</span></div><div class="sm" style="margin-top:4px">${b.length} trade${b.length>1?'s':''}</div></div>`}).join('')+`<b style="margin-top:4px">Month-wise</b>`+ks.map(k=>{const b=S.t.filter(t=>t.date.slice(0,7)==k);
   return `<div class="c"><div class="row"><b>${ML(k)}</b><b class="${C(A(b))}">${R(A(b))}</b></div><div class="row sm" style="margin-top:6px"><span>Point ${PT(T(b))}</span><span>Profit ${R(Pf(b))}</span><span>Brk ${R(B(b))}</span></div></div>`}).join('');
 }
 function trades(){
@@ -104,7 +107,6 @@ function add(){
   <input class="i" type="date" aria-label="Date" value="${f.date}" oninput="ui.f.date=this.value">
   <div class="r2"><input class="i" type="number" inputmode="decimal" placeholder="Sold" aria-label="Sold trade" value="${f.sold}" oninput="ui.f.sold=this.value;pv()"><input class="i" type="number" inputmode="decimal" placeholder="Bought" aria-label="Bought trade" value="${f.bought}" oninput="ui.f.bought=this.value;pv()"></div>
   <input class="i" type="number" inputmode="decimal" placeholder="Brokerage" aria-label="Brokerage" value="${f.brk}" oninput="ui.f.brk=this.value;pv()">
-  <input class="i" type="number" inputmode="decimal" placeholder="Profit amount (use − for loss)" aria-label="Profit amount" value="${f.profit}" oninput="ui.f.profit=this.value;pv()">
   <div><div class="l">Lot size</div><select class="i" aria-label="Lot size" onchange="ui.f.lot=+this.value;pv()">${S.l.map(x=>`<option ${x==f.lot?'selected':''}>${x}</option>`).join('')}</select></div>
   <div class="q"><span>Qty (lots)</span><div><button class="s" aria-label="Decrease lots" onclick="q(-1)">−</button><b id="qn" style="font-size:20px;min-width:28px;text-align:center">${f.qty}</b><button class="s" aria-label="Increase lots" onclick="q(1)">+</button></div></div>
   <div class="c" id="pv" style="background:#FDF0E4"></div>
@@ -112,14 +114,14 @@ function add(){
   <button class="btn" onclick="save()">${ui.edit?'Update trade':'Save trade'}</button>`;
 }
 function pv(){
-  const f=ui.f,so=+f.sold||0,bo=+f.bought||0,pr=+f.profit||0,br=+f.brk||0,ta=so-bo,am=pr-br;
-  $('#pv').innerHTML=`<div class="l">Lots</div><b>${LT({qty:f.qty,lot:f.lot})}</b><div class="l" style="margin-top:8px">Total point (Sold − Bought)</div><b>${so} − ${bo} = <span class="${C(ta)}">${PT(ta)}</span></b><div class="l" style="margin-top:8px">Amount (Profit − Brokerage)</div><b>${pr} − ${br} = <span class="${C(am)}">${R(am)}</span></b>`;
+  const f=ui.f,so=+f.sold||0,bo=+f.bought||0,br=+f.brk||0,m=f.qty*f.lot,ta=so-bo,pr=ta*m,am=pr-br;
+  $('#pv').innerHTML=`<div class="l">Lots</div><b>${LT({qty:f.qty,lot:f.lot})}</b><div class="l" style="margin-top:8px">Total point (Sold − Bought)</div><b>${so} − ${bo} = <span class="${C(ta)}">${PT(ta)}</span></b><div class="l" style="margin-top:8px">Profit amount</div><b>(${so} − ${bo}) × ${m} = <span class="${C(pr)}">${R(pr)}</span></b><div class="l" style="margin-top:8px">Amount (Profit − Brokerage)</div><b>${rd(pr)} − ${br} = <span class="${C(am)}">${R(am)}</span></b><div class="sm" style="margin-top:8px;font-size:11px">Profit = (Sold − Bought) × lots × lot size</div>`;
 }
 function q(d){ui.f.qty=Math.max(1,ui.f.qty+d);$('#qn').textContent=ui.f.qty;pv()}
 function save(){
   const f=ui.f;
-  if(!f.name.trim()||f.sold===''||f.bought===''||f.profit===''){$('#er').textContent='Enter name, sold, bought and profit amount.';return}
-  const r={id:ui.edit||Date.now(),name:f.name.trim(),date:f.date||today(),sold:+f.sold,bought:+f.bought,brk:+f.brk||0,profit:+f.profit||0,lot:+f.lot,qty:+f.qty};
+  if(!f.name.trim()||f.sold===''||f.bought===''){$('#er').textContent='Enter name, sold and bought amount.';return}
+  const r={id:ui.edit||Date.now(),name:f.name.trim(),date:f.date||today(),sold:+f.sold,bought:+f.bought,brk:+f.brk||0,lot:+f.lot,qty:+f.qty};
   if(ui.edit)S.t=S.t.map(t=>t.id==ui.edit?r:t);else S.t.push(r);
   sv();ui.edit=null;ui.f=blank();ui.tab='t';go();
 }
@@ -168,7 +170,7 @@ function imp(inp){
     try{
       const d=JSON.parse(r.result);
       if(!Array.isArray(d.trades)||!Array.isArray(d.lots)||!d.trades.every(t=>t&&typeof t.name=='string'&&isFinite(t.sold)&&isFinite(t.bought)))throw 0;
-      S.t=d.trades.map((t,i)=>({id:Date.now()+i,name:String(t.name),date:String(t.date||today()),sold:+t.sold,bought:+t.bought,brk:+t.brk||0,profit:+t.profit||0,lot:+t.lot||30,qty:+t.qty||1}));
+      S.t=d.trades.map((t,i)=>({id:Date.now()+i,name:String(t.name),date:String(t.date||today()),sold:+t.sold,bought:+t.bought,brk:+t.brk||0,lot:+t.lot||30,qty:+t.qty||1}));
       S.l=[...new Set(d.lots.map(Number).filter(x=>x>0))].sort((a,b)=>a-b);
       if(!S.l.length)S.l=[30,60];
       sv();ui.f=blank();ui.msg='Backup restored: '+S.t.length+' trades.';
