@@ -36,6 +36,9 @@ table{width:100%;border-collapse:collapse;font-size:12px}
 th,td{padding:7px 4px;text-align:left;border-bottom:1px solid #DDE3DE}
 .sm{font-size:13px;color:#44514B}.em{color:#44514B;text-align:center;padding:24px 0}
 .po{display:none}
+.sg{flex:1;height:44px;border:0;border-radius:10px;background:none;font-weight:700;font-size:15px;color:#44514B;cursor:pointer;font-family:inherit}.sg.on{background:#E8731A;color:#14201B}
+.rd{display:flex;align-items:center;gap:12px;padding:12px;border:2px solid #DDE3DE;border-radius:12px;background:#fff;text-align:left;cursor:pointer;font-family:inherit;font-size:15px;color:#14201B}.rd.on{border-color:#E8731A;background:#FDF0E4}
+.dot{width:22px;height:22px;border-radius:50%;border:2px solid #A64B00;display:flex;align-items:center;justify-content:center;flex:none}.rd.on .dot::after{content:"";width:12px;height:12px;border-radius:50%;background:#E8731A}
 .gb{margin-left:auto;width:44px;height:44px;border:0;border-radius:10px;background:rgba(0,0,0,.22);display:grid;place-items:center;cursor:pointer}
 .btn.x{background:#B3261E;color:#fff}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #14201B;outline-offset:2px}
@@ -73,21 +76,21 @@ let S={t:[],l:[30,60]};
 try{S=Object.assign(S,JSON.parse(localStorage.getItem('tt1')||'{}'))}catch(e){}
 const sv=()=>{try{localStorage.setItem('tt1',JSON.stringify(S))}catch(e){}};
 const blank=()=>({name:'',date:today(),sold:'',bought:'',brk:'',lot:S.l[0],qty:1});
-let ui={tab:'d',f:blank(),edit:null,del:null,mon:'',tm:'',rf:'',rt:'',rn:''};
+let ui={tab:'d',dv:S.dv||'d',f:blank(),edit:null,del:null,mon:'',tm:'',rf:'',rt:'',rn:''};
 const mons=()=>[...new Set(S.t.map(t=>t.date.slice(0,7)))].sort().reverse();
 const sorted=a=>[...a].sort((x,y)=>y.date.localeCompare(x.date)||y.id-x.id);
 
 function dash(){
   const ks=mons();if(!ks.includes(ui.mon))ui.mon=ks[0]||'';
   if(!ks.length)return '<div class="c em">No trades yet. Tap Add to enter your first trade.</div>';
-  const a=S.t.filter(t=>t.date.slice(0,7)==ui.mon),T=x=>sum(x,TA),Pf=x=>sum(x,P),B=x=>sum(x,t=>t.brk),A=x=>sum(x,N);
+  const tdy=ui.dv=='d',a=tdy?S.t.filter(t=>t.date==today()):S.t.filter(t=>t.date.slice(0,7)==ui.mon),T=x=>sum(x,TA),Pf=x=>sum(x,P),B=x=>sum(x,t=>t.brk),A=x=>sum(x,N);
   const days=[...new Set(a.map(t=>t.date))].sort().reverse();
-  return `<div class="row"><h2>Dashboard</h2><select class="i" style="width:140px" aria-label="Month" onchange="ui.mon=this.value;go()">${ks.map(k=>`<option value="${k}" ${k==ui.mon?'selected':''}>${ML(k)}</option>`).join('')}</select></div>
+  return `<div class="row"><h2>Dashboard</h2>${tdy?`<b>Today · ${DT(today())}</b>`:''}<select class="i" style="width:140px;${tdy?'display:none':''}" aria-label="Month" onchange="ui.mon=this.value;go()">${ks.map(k=>`<option value="${k}" ${k==ui.mon?'selected':''}>${ML(k)}</option>`).join('')}</select></div>
+  <div role="group" aria-label="Dashboard view" style="display:flex;gap:4px;padding:4px;background:#fff;border:1px solid #C9D2CC;border-radius:14px"><button class="sg ${ui.dv=='d'?'on':''}" onclick="dv('d')">Today</button><button class="sg ${ui.dv=='m'?'on':''}" onclick="dv('m')">Month-wise</button></div>
   <div class="r2"><div class="c"><div class="l">Total point</div><div class="v ${C(T(a))}">${PT(T(a))}</div></div><div class="c"><div class="l">Profit amount</div><div class="v ${C(Pf(a))}">${R(Pf(a))}</div></div></div>
   <div class="r2"><div class="c"><div class="l">Brokerage</div><div class="v t">${R(B(a))}</div></div><div class="c"><div class="l">Amount (Profit − Brokerage)</div><div class="v ${C(A(a))}">${R(A(a))}</div></div></div>
-  <b>Day-wise · ${ML(ui.mon)}</b>`+days.map(d=>{const b=a.filter(t=>t.date==d);
-  return `<div class="c"><div class="row"><b>${DT(d)}</b><b class="${C(A(b))}">${R(A(b))}</b></div><div class="row sm" style="margin-top:6px"><span>Point ${PT(T(b))}</span><span>Profit ${R(Pf(b))}</span><span>Brk ${R(B(b))}</span></div><div class="sm" style="margin-top:4px">${b.length} trade${b.length>1?'s':''}</div></div>`}).join('')+`<b style="margin-top:4px">Month-wise</b>`+ks.map(k=>{const b=S.t.filter(t=>t.date.slice(0,7)==k);
-  return `<div class="c"><div class="row"><b>${ML(k)}</b><b class="${C(A(b))}">${R(A(b))}</b></div><div class="row sm" style="margin-top:6px"><span>Point ${PT(T(b))}</span><span>Profit ${R(Pf(b))}</span><span>Brk ${R(B(b))}</span></div></div>`}).join('');
+  `+(ui.dv=='d'?(a.length?`<b>Today's trades</b>`+sorted(a).map(t=>`<div class="c"><div class="row"><b>${E(t.name)}</b><b class="${C(N(t))}">${R(N(t))}</b></div><div class="row sm" style="margin-top:6px"><span>${LT(t)}</span><span>Point ${PT(TA(t))}</span><span>Brk ${R(t.brk)}</span></div></div>`).join(''):`<div class="c em">No trades today.</div>`):`<b>Month-wise</b>`+ks.map(k=>{const b=S.t.filter(t=>t.date.slice(0,7)==k);
+  return `<div class="c"><div class="row"><b>${ML(k)}</b><b class="${C(A(b))}">${R(A(b))}</b></div><div class="row sm" style="margin-top:6px"><span>Point ${PT(T(b))}</span><span>Profit ${R(Pf(b))}</span><span>Brk ${R(B(b))}</span></div></div>`}).join(''));
 }
 function trades(){
   const ks=mons(),a=sorted(S.t.filter(t=>!ui.tm||t.date.slice(0,7)==ui.tm));
@@ -148,6 +151,7 @@ function report(){
 }
 function sett(){
   return `<h2>Settings</h2>
+  <div class="c"><b>Dashboard default view</b><div class="sm" style="margin:4px 0 10px">The Dashboard opens in this view. You can still switch on the Dashboard itself.</div><div role="radiogroup" aria-label="Dashboard default view" style="display:flex;flex-direction:column;gap:8px">${[['d','Today','Trades of the current day'],['m','Month-wise','Each month']].map(([k,t,sub])=>`<button class="rd ${(S.dv||'d')==k?'on':''}" role="radio" aria-checked="${(S.dv||'d')==k}" onclick="sdv('${k}')"><span class="dot"></span><span><b>${t}</b><span class="sm" style="display:block;font-size:12px">${sub}</span></span></button>`).join('')}</div></div>
   <div class="c"><b>Data backup</b><div class="sm" style="margin:4px 0 10px">Save all trades and lot sizes in one file. Keep it safe (Google Drive, email, WhatsApp) before you change phone or clear app data.</div>
   <div class="r2"><button class="btn" onclick="bk()">Export backup</button><button class="btn d" onclick="$('#bf').click()">Import backup</button></div>
   <input id="bf" type="file" accept=".json,application/json" hidden onchange="imp(this)">
@@ -179,6 +183,8 @@ function imp(inp){
   };
   r.readAsText(f);inp.value='';
 }
+function dv(v){ui.dv=v;go()}
+function sdv(k){S.dv=k;ui.dv=k;sv();go()}
 function clr(){if(ui.clr){S.t=[];sv();ui.clr=false;ui.msg='All trades deleted.'}else ui.clr=true;go()}
 function dl(n,m,t){
   if(window.Android){Android.saveFile(n,m,t);return}
